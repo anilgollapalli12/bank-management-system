@@ -11,3 +11,19 @@ class InsufficientFundsError(BankError):
 
 class InvalidAmountError(BankError):
     pass
+
+
+class InvalidPINError(BankError):
+    pass
+
+
+class AccountLockedError(BankError):
+    pass
+
+
+class AccountNotFoundError(BankError):
+    pass
+
+
+class NotLoggedInError(BankError):
+    pass

@@ -1,7 +1,7 @@
 import functools
 import logging
 
-from utils.exceptions import BankError, InvalidAmountError
+from utils.exceptions import BankError, InvalidAmountError, NotLoggedInError
 
 logging.basicConfig(
     filename="audit.log",
@@ -30,4 +30,14 @@ def validate_amount(func):
         if not isinstance(amount, (int, float)) or amount <= 0:
             raise InvalidAmountError("Amount must be a positive number")
         return func(self, amount, *args, **kwargs)
+    return wrapper
+
+
+def require_login(func):
+    """Blocks a Bank method unless someone is logged in."""
+    @functools.wraps(func)
+    def wrapper(self, *args, **kwargs):
+        if self.current_account is None:
+            raise NotLoggedInError("Please log in first")
+        return func(self, *args, **kwargs)
     return wrapper

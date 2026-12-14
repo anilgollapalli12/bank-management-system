@@ -1,21 +1,47 @@
+import logging
 from abc import ABC, abstractmethod
 
 from transaction import Transaction, TransactionHistory
 from utils.decorators import log_action, validate_amount
-from utils.exceptions import InsufficientFundsError
+from utils.exceptions import (
+    AccountLockedError,
+    InsufficientFundsError,
+    InvalidPINError,
+)
+from utils.security import check_pin, hash_pin
 
 
 class Account(ABC):
     """Abstract parent: every account type must define withdraw and interest."""
 
+    MAX_PIN_ATTEMPTS = 3
     _next_number = 1000
 
-    def __init__(self, owner_name, balance=0):
+    def __init__(self, owner_name, pin, balance=0):
         Account._next_number += 1
         self.account_no = Account._next_number
         self.owner_name = owner_name
         self._balance = balance
+        self._salt, self._pin_hash = hash_pin(pin)
+        self._failed_attempts = 0
+        self._locked = False
         self.history = TransactionHistory()
+
+    def verify_pin(self, pin):
+        if self._locked:
+            raise AccountLockedError("Account is locked. Contact the bank.")
+        if check_pin(pin, self._salt, self._pin_hash):
+            self._failed_attempts = 0
+            return True
+
+        self._failed_attempts += 1
+        logging.warning(f"Wrong PIN for account {self.account_no}")
+        if self._failed_attempts >= self.MAX_PIN_ATTEMPTS:
+            self._locked = True
+            logging.warning(f"Account {self.account_no} LOCKED")
+            raise AccountLockedError("Too many wrong PINs. Account locked.")
+        left = self.MAX_PIN_ATTEMPTS - self._failed_attempts
+        raise InvalidPINError(f"Wrong PIN. {left} attempt(s) left")
 
     def _record(self, kind, amount):
         self.history.add(Transaction(kind, amount, self._balance))
