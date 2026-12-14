@@ -1,32 +1,31 @@
-from account import Account, SavingsAccount, CurrentAccount
-from utils.exceptions import BankError
+from account import SavingsAccount, CurrentAccount
+from transaction import statement_lines
 
 savings = SavingsAccount("Anil", 2000)
 current = CurrentAccount("Ravi", 1000)
 
 savings.deposit(500)
 savings.withdraw(1000)
+savings.deposit(250)
 current.withdraw(3000)
-print("Savings balance:", savings.get_balance())
-print("Current balance:", current.get_balance())
 
-# Polymorphism
-for acc in [savings, current]:
-    print(acc.owner_name, "interest:", acc.calculate_interest())
+# __str__ and __repr__
+print(savings)
+print(repr(current))
 
-# Custom exceptions
-try:
-    savings.deposit(-100)
-except BankError as e:
-    print("Error:", e)
+# __len__
+print("Transactions in savings:", len(savings.history))
 
-try:
-    savings.withdraw(5000)
-except BankError as e:
-    print("Error:", e)
+# Iterator: loop directly over the history
+print("\nFull history:")
+for transaction in savings.history:
+    print(transaction)
 
-# Abstraction: a plain Account cannot be created
-try:
-    Account("Test")
-except TypeError:
-    print("Error: cannot create a plain Account, use Savings or Current")
+# Generator: only deposits
+print("\nDeposits only:")
+for line in statement_lines(savings.history, "DEPOSIT"):
+    print(line)
+
+# __eq__ and __lt__
+print("\nSame account?", savings == current)
+print("Sorted by balance:", [a.owner_name for a in sorted([savings, current])])
